@@ -1,0 +1,76 @@
+# 生产级加密货币数据收集器配置文件 - 静默模式
+
+[[exchanges]]
+name = "binance"
+enabled = true
+websocket_url = "wss://stream.binance.com:9443/ws"
+reconnect_interval_secs = 5
+max_reconnect_attempts = 10
+
+[[exchanges]]
+name = "upbit"
+enabled = true
+websocket_url = "wss://api.upbit.com/websocket/v1"
+reconnect_interval_secs = 5
+max_reconnect_attempts = 10
+
+# 这些symbols是为了向后兼容，生产级配置不使用这个
+symbols = ["BTCUSDT", "ETHUSDT"]
+
+[storage]
+data_dir = "./data"
+compression_block_size = 65536
+wal_sync_interval_ms = 1000
+resample_interval_ms = 1000
+raw_data_enabled = false                   # 禁用原始数据文件，节省磁盘空间
+resample_data_enabled = true
+# 生产级存储配置
+output_dir = "./production_output"         # 输出目录
+file_flush_interval_secs = 5               # 文件刷新间隔（秒）
+expected_data_interval_ms = 100            # 期望数据更新间隔（毫秒）
+
+[monitoring]
+health_check_interval_secs = 300           # 健康检查间隔
+data_gap_threshold_secs = 30               # 数据间隔阈值
+watchdog_enabled = true
+max_restart_attempts = 5
+# 生产级静默监控配置
+stats_output_interval_secs = 600           # 统计输出间隔：10分钟（减少输出频率）
+log_resample_every_n = 1000                # 每1000个重采样数据才显示1次日志（几乎静默）
+
+# 生产级核心配置
+[production]
+resample_interval_ms = 250                 # 重采样窗口（毫秒）
+
+# 配置要收集的交易所和交易对
+[[production.exchange_symbols]]
+exchange = "upbit"
+symbols = [
+    "BTCUSDT",     # 映射到 KRW-BTC
+    "USDTUSDT"     # 映射到 KRW-USDT (用于价格对齐)
+]
+
+[[production.exchange_symbols]]
+exchange = "binance"
+symbols = [
+    "BTCUSDT"      # BTC/USDT 参考价格
+]
+
+# 可选：Lark通知配置
+# [lark]
+# webhook_url = "https://open.feishu.cn/open-apis/bot/v2/hook/your-webhook-url"
+# mention_users = ["user_id_1", "user_id_2"]
+
+# 价格对齐配置 - 用于KRW和USDT之间的转换
+[price_alignment]
+# 现在有了KRW-USDT数据，可以直接使用这个汇率进行价格对齐
+# KRW-USDT价格 = 1 USDT的KRW价格 (例如: 1350 KRW/USDT)
+
+# 方法1：使用实时KRW-USDT价格 (推荐，现在可用)
+# 直接使用收集到的KRW-USDT价格进行转换
+
+# 方法2：使用BTC价格交叉计算验证
+# 验证汇率: KRW_to_USD_rate = (Upbit_BTC_KRW / Binance_BTC_USDT)
+
+# 方法3：从外部API获取汇率作为备用
+# exchange_rate_api_url = "https://api.exchangerate-api.com/v4/latest/USD"

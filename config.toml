@@ -1,0 +1,44 @@
+symbols = [
+    "BTCUSDT",
+    "ETHUSDT",
+]
+
+[[exchanges]]
+name = "binance"
+enabled = true
+websocket_url = "wss://stream.binance.com:9443/ws"
+reconnect_interval_secs = 5
+max_reconnect_attempts = 10
+
+[storage]
+data_dir = "./data"
+compression_block_size = 65536
+wal_sync_interval_ms = 1000
+resample_interval_ms = 1000
+raw_data_enabled = true
+resample_data_enabled = true
+output_dir = "./production_output"
+file_flush_interval_secs = 5
+expected_data_interval_ms = 100
+
+[monitoring]
+health_check_interval_secs = 300
+data_gap_threshold_secs = 30
+watchdog_enabled = true
+max_restart_attempts = 5
+stats_output_interval_secs = 120
+log_resample_every_n = 10
+
+[production]
+resample_interval_ms = 250
+
+[[production.exchange_symbols]]
+exchange = "upbit"
+symbols = [
+    "BTCUSDT",
+    "USDTUSDT",
+]
+
+[[production.exchange_symbols]]
+exchange = "binance"
+symbols = ["BTCUSDT"]

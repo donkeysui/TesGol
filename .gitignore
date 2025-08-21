@@ -1,0 +1,56 @@
+# Rust编译输出
+/target/
+Cargo.lock
+
+# 日志文件
+*.log
+*.log.*
+
+# 进程ID文件
+*.pid
+
+# 数据文件和输出
+/data/
+/output/
+/production_output/
+*.jsonl
+*.csv
+*.parquet
+
+# 配置文件（可能包含敏感信息）
+config-*.toml
+*_config.toml
+!production_config.toml
+!config.toml
+
+# IDE和编辑器文件
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 临时文件
+*.tmp
+*.temp
+*.bak
+
+# 环境变量文件
+.env
+.env.*
+
+# 备份文件
+*.backup
+
+# 压缩文件
+*.zip
+*.tar.gz
+*.rar
+
+# 测试覆盖率
+tarpaulin-report.html
+lcov.info
