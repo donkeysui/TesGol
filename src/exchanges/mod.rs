@@ -7,6 +7,7 @@ use crate::error::Result;
 pub mod binance;
 pub mod upbit;
 pub mod bithumb;
+pub mod hyperliquid;
 
 /// 统一标准化的市场数据结构
 /// 所有交易所的数据都必须转换为这个统一格式
@@ -149,6 +150,7 @@ pub fn create_connector(exchange_name: &str) -> Result<Box<dyn ExchangeConnector
         "binance" => Ok(Box::new(binance::BinanceConnector::new())),
         "upbit" => Ok(Box::new(upbit::UpbitConnector::new())),
         "bithumb" => Ok(Box::new(bithumb::BithumbConnector::new())),
+        "hyperliquid" => Ok(Box::new(hyperliquid::HyperliquidConnector::new())),
         _ => Err(crate::error::Error::generic(format!(
             "Unsupported exchange: {}", 
             exchange_name

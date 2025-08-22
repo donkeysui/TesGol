@@ -779,6 +779,7 @@ async fn run_with_hardcoded_config() -> Result<()> {
                 "binance" => Box::new(crypto_collector::exchanges::binance::BinanceConnector::new()),
                 "upbit" => Box::new(crypto_collector::exchanges::upbit::UpbitConnector::new()),
                 "bithumb" => Box::new(crypto_collector::exchanges::bithumb::BithumbConnector::new()),
+                "hyperliquid" => Box::new(crypto_collector::exchanges::hyperliquid::HyperliquidConnector::new()),
                 _ => {
                     error!("未支持的交易所: {}", exchange_name);
                     return;

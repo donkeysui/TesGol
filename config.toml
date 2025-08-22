@@ -15,7 +15,7 @@ data_dir = "./data"
 compression_block_size = 65536
 wal_sync_interval_ms = 1000
 resample_interval_ms = 1000
-raw_data_enabled = true
+raw_data_enabled = false
 resample_data_enabled = true
 output_dir = "./production_output"
 file_flush_interval_secs = 5
@@ -42,3 +42,7 @@ symbols = [
 [[production.exchange_symbols]]
 exchange = "binance"
 symbols = ["BTCUSDT"]
+
+[[production.exchange_symbols]]
+exchange = "hyperliquid"
+symbols = ["BTCUSD", "ETHUSD"]

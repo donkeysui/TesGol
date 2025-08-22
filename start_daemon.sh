@@ -62,33 +62,79 @@ check_running_status() {
 show_program_menu() {
     print_color $BLUE "📋 可用的生产环境程序："
     echo ""
-    echo "   1️⃣  生产级数据收集器 (KRW-USDT + KRW-BTC + BTCUSDT)"
-    echo "       - Upbit: KRW-BTC, KRW-USDT"
-    echo "       - Binance: BTCUSDT"
-    echo "       - 250ms重采样窗口"
+    echo "   1️⃣  生产级数据收集器"
+    echo "       - 多种配置模式可选"
     echo ""
     echo "   2️⃣  Upbit KRW-USDT 专项测试"
     echo "       - 专门测试KRW-USDT交易对"
     echo "       - 30秒测试，验证数据质量"
     echo ""
-    echo "   3️⃣  调试模式数据收集器"
+    echo "   3️⃣  Hyperliquid 连接测试"
+    echo "       - 测试Hyperliquid WebSocket连接"
+    echo "       - BTC/ETH 永续合约数据"
+    echo ""
+    echo "   4️⃣  调试模式数据收集器"
     echo "       - 详细调试日志"
     echo "       - 适用于故障排查"
     echo ""
-    echo "   4️⃣  查看运行状态"
+    echo "   5️⃣  查看运行状态"
     echo "       - 查看当前程序状态"
     echo "       - 实时日志监控"
     echo ""
-    echo "   5️⃣  停止当前程序"
+    echo "   6️⃣  停止当前程序"
     echo "       - 安全停止正在运行的程序"
     echo ""
     echo "   0️⃣  退出"
     echo ""
 }
 
-# 启动生产级数据收集器
-start_production_collector() {
-    print_color $YELLOW "🚀 启动生产级数据收集器..."
+# 显示生产级数据收集器子菜单
+show_production_submenu() {
+    clear
+    print_color $CYAN "=================================================================="
+    print_color $CYAN "🚀 生产级数据收集器 - 配置选择"
+    print_color $CYAN "   Production Data Collector Configuration"
+    print_color $CYAN "=================================================================="
+    echo ""
+    
+    print_color $BLUE "📋 选择生产环境配置："
+    echo ""
+    echo "   1️⃣  标准模式 (推荐)"
+    echo "       - Upbit: KRW-BTC, KRW-USDT"
+    echo "       - Binance: BTCUSDT"
+    echo "       - Hyperliquid: BTCUSD, ETHUSD"
+    echo "       - 250ms重采样窗口"
+    echo ""
+    echo "   2️⃣  韩元专属模式"
+    echo "       - 只收集Upbit KRW交易对"
+    echo "       - KRW-BTC, KRW-USDT"
+    echo "       - 适合韩元市场分析"
+    echo ""
+    echo "   3️⃣  USDT专属模式"
+    echo "       - 只收集USDT交易对"
+    echo "       - Binance: BTCUSDT"
+    echo "       - Upbit: KRW-USDT (对比)"
+    echo ""
+    echo "   4️⃣  衍生品模式"
+    echo "       - 专注Hyperliquid永续合约"
+    echo "       - BTCUSD, ETHUSD等"
+    echo "       - 适合衍生品套利"
+    echo ""
+    echo "   5️⃣  全市场模式"
+    echo "       - 所有交易所全覆盖"
+    echo "       - 最大数据量收集"
+    echo "       - 高性能要求"
+    echo ""
+    echo "   0️⃣  返回主菜单"
+    echo ""
+}
+
+# 启动生产级数据收集器 (通用函数)
+start_production_collector_with_mode() {
+    local mode_name="$1"
+    local config_override="$2"
+    
+    print_color $YELLOW "🚀 启动生产级数据收集器 - $mode_name..."
     echo ""
     
     # 检查配置文件
@@ -104,12 +150,20 @@ start_production_collector() {
     print_color $BLUE "📦 构建程序..."
     cargo build --release --example production_multi_exchange_collector
     
-    print_color $BLUE "🔧 使用配置: config.toml (KRW-USDT模式)"
+    print_color $BLUE "🔧 使用配置: $mode_name 模式"
     
-    # 启动后台进程
-    RUST_LOG=info nohup ./target/release/examples/production_multi_exchange_collector \
-        > "$LOG_FILE" \
-        2> "$ERROR_LOG_FILE" &
+    # 根据配置选择启动方式
+    if [ -n "$config_override" ]; then
+        # 使用环境变量或特殊配置
+        print_color $BLUE "   配置覆盖: $config_override"
+        eval "RUST_LOG=info $config_override nohup ./target/release/examples/production_multi_exchange_collector" \
+            "> \"$LOG_FILE\" 2> \"$ERROR_LOG_FILE\" &"
+    else
+        # 使用默认配置
+        RUST_LOG=info nohup ./target/release/examples/production_multi_exchange_collector \
+            > "$LOG_FILE" \
+            2> "$ERROR_LOG_FILE" &
+    fi
     
     PID=$!
     echo $PID > "$PID_FILE"
@@ -120,7 +174,7 @@ start_production_collector() {
     if ps -p "$PID" > /dev/null 2>&1; then
         print_color $GREEN "✅ 生产级数据收集器启动成功!"
         echo "   PID: $PID"
-        echo "   配置: KRW-USDT + KRW-BTC + BTCUSDT"
+        echo "   模式: $mode_name"
         echo "   日志文件: $LOG_FILE"
         echo "   输出目录: ./production_output/"
         return 0
@@ -130,6 +184,37 @@ start_production_collector() {
         rm -f "$PID_FILE"
         return 1
     fi
+}
+
+# 启动标准模式
+start_standard_mode() {
+    start_production_collector_with_mode "标准模式 (全市场)" ""
+}
+
+# 启动韩元专属模式
+start_krw_only_mode() {
+    # 创建临时配置，只包含Upbit KRW交易对
+    start_production_collector_with_mode "韩元专属模式" "PRODUCTION_MODE=krw_only"
+}
+
+# 启动USDT专属模式
+start_usdt_mode() {
+    start_production_collector_with_mode "USDT专属模式" "PRODUCTION_MODE=usdt_only"
+}
+
+# 启动衍生品模式
+start_derivatives_mode() {
+    start_production_collector_with_mode "衍生品模式 (Hyperliquid)" "PRODUCTION_MODE=derivatives"
+}
+
+# 启动全市场模式
+start_full_market_mode() {
+    start_production_collector_with_mode "全市场模式 (最大覆盖)" "PRODUCTION_MODE=full_market"
+}
+
+# 原有的启动生产级数据收集器函数 (保持兼容性)
+start_production_collector() {
+    start_standard_mode
 }
 
 # 启动KRW-USDT测试程序
@@ -142,6 +227,18 @@ start_krw_usdt_test() {
     
     print_color $BLUE "🔬 运行KRW-USDT连接测试..."
     RUST_LOG=info ./target/debug/examples/test_upbit_krw_usdt
+}
+
+# 启动Hyperliquid连接测试
+start_hyperliquid_test() {
+    print_color $YELLOW "🧪 启动Hyperliquid连接测试..."
+    echo ""
+    
+    print_color $BLUE "📦 构建测试程序..."
+    cargo build --example test_hyperliquid_connection
+    
+    print_color $BLUE "🔬 运行Hyperliquid WebSocket连接测试..."
+    RUST_LOG=info ./target/debug/examples/test_hyperliquid_connection
 }
 
 # 启动调试模式
@@ -248,8 +345,121 @@ stop_current_program() {
 # 等待用户按键
 wait_for_key() {
     echo ""
-    print_color $CYAN "按 Enter 键继续..."
-    read -r
+    print_color $CYAN "按任意键继续..."
+    read -n 1 -s -r
+}
+
+# 读取单个字符（无需回车）
+read_single_key() {
+    read -n 1 -s -r key
+    echo "$key"
+}
+
+# 生产级数据收集器子菜单处理
+production_submenu() {
+    while true; do
+        show_production_submenu
+        
+        print_color $PURPLE "请选择配置模式 (1-5, 0返回): "
+        choice=$(read_single_key)
+        echo ""
+        
+        case $choice in
+            1)
+                echo ""
+                print_color $BLUE "选择: 标准模式 (推荐)"
+                if check_running_status; then
+                    print_color $YELLOW "⚠️  程序已在运行，是否要重启？(y/N): "
+                    restart=$(read_single_key)
+                    echo ""
+                    if [[ $restart =~ ^[Yy]$ ]]; then
+                        stop_current_program
+                        echo ""
+                        start_standard_mode
+                    fi
+                else
+                    start_standard_mode
+                fi
+                wait_for_key
+                ;;
+            2)
+                echo ""
+                print_color $BLUE "选择: 韩元专属模式"
+                if check_running_status; then
+                    print_color $YELLOW "⚠️  程序已在运行，是否要重启？(y/N): "
+                    restart=$(read_single_key)
+                    echo ""
+                    if [[ $restart =~ ^[Yy]$ ]]; then
+                        stop_current_program
+                        echo ""
+                        start_krw_only_mode
+                    fi
+                else
+                    start_krw_only_mode
+                fi
+                wait_for_key
+                ;;
+            3)
+                echo ""
+                print_color $BLUE "选择: USDT专属模式"
+                if check_running_status; then
+                    print_color $YELLOW "⚠️  程序已在运行，是否要重启？(y/N): "
+                    restart=$(read_single_key)
+                    echo ""
+                    if [[ $restart =~ ^[Yy]$ ]]; then
+                        stop_current_program
+                        echo ""
+                        start_usdt_mode
+                    fi
+                else
+                    start_usdt_mode
+                fi
+                wait_for_key
+                ;;
+            4)
+                echo ""
+                print_color $BLUE "选择: 衍生品模式"
+                if check_running_status; then
+                    print_color $YELLOW "⚠️  程序已在运行，是否要重启？(y/N): "
+                    restart=$(read_single_key)
+                    echo ""
+                    if [[ $restart =~ ^[Yy]$ ]]; then
+                        stop_current_program
+                        echo ""
+                        start_derivatives_mode
+                    fi
+                else
+                    start_derivatives_mode
+                fi
+                wait_for_key
+                ;;
+            5)
+                echo ""
+                print_color $BLUE "选择: 全市场模式"
+                if check_running_status; then
+                    print_color $YELLOW "⚠️  程序已在运行，是否要重启？(y/N): "
+                    restart=$(read_single_key)
+                    echo ""
+                    if [[ $restart =~ ^[Yy]$ ]]; then
+                        stop_current_program
+                        echo ""
+                        start_full_market_mode
+                    fi
+                else
+                    start_full_market_mode
+                fi
+                wait_for_key
+                ;;
+            0)
+                print_color $GREEN "📤 返回主菜单"
+                return
+                ;;
+            *)
+                print_color $RED "❌ 无效选择，请输入 0-5"
+                sleep 1
+                ;;
+        esac
+    done
 }
 
 # 主菜单循环
@@ -265,24 +475,15 @@ main_menu() {
         
         show_program_menu
         
-        print_color $PURPLE "请选择操作 (1-5, 0退出): "
-        read -r choice
+        print_color $PURPLE "请选择操作 (1-6, 0退出): "
+        choice=$(read_single_key)
+        echo ""
         
         case $choice in
             1)
                 echo ""
-                if check_running_status; then
-                    print_color $YELLOW "⚠️  程序已在运行，是否要重启？(y/N): "
-                    read -r restart
-                    if [[ $restart =~ ^[Yy]$ ]]; then
-                        stop_current_program
-                        echo ""
-                        start_production_collector
-                    fi
-                else
-                    start_production_collector
-                fi
-                wait_for_key
+                print_color $BLUE "进入生产级数据收集器配置..."
+                production_submenu
                 ;;
             2)
                 echo ""
@@ -291,9 +492,15 @@ main_menu() {
                 ;;
             3)
                 echo ""
+                start_hyperliquid_test
+                wait_for_key
+                ;;
+            4)
+                echo ""
                 if check_running_status; then
                     print_color $YELLOW "⚠️  程序已在运行，是否要重启为调试模式？(y/N): "
-                    read -r restart
+                    restart=$(read_single_key)
+                    echo ""
                     if [[ $restart =~ ^[Yy]$ ]]; then
                         stop_current_program
                         echo ""
@@ -304,12 +511,12 @@ main_menu() {
                 fi
                 wait_for_key
                 ;;
-            4)
+            5)
                 echo ""
                 show_status
                 wait_for_key
                 ;;
-            5)
+            6)
                 echo ""
                 stop_current_program
                 wait_for_key
@@ -319,7 +526,7 @@ main_menu() {
                 exit 0
                 ;;
             *)
-                print_color $RED "❌ 无效选择，请输入 0-5"
+                print_color $RED "❌ 无效选择，请输入 0-6"
                 sleep 1
                 ;;
         esac
